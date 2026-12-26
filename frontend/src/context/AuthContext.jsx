@@ -56,16 +56,27 @@ export const AuthProvider = ({ children }) => {
   };
 
   const loginUser = async (email, password) => {
-    const res = await login(email, password);
-    if (res?.success && res?.data) {
-      const { access_token, refresh_token, user: userData } = res.data;
-      localStorage.setItem('access_token', access_token);
-      localStorage.setItem('refresh_token', refresh_token);
-      setUser(userData);
-      setIsAuthenticated(true);
+  const res = await login(email, password);
+
+  if (res?.success && res?.data) {
+    const { access_token, refresh_token, user: userData } = res.data;
+
+    localStorage.setItem('access_token', access_token);
+    localStorage.setItem('refresh_token', refresh_token);
+
+    setUser(userData);
+    setIsAuthenticated(true);
+
+    // Fetch credit balance immediately after login
+    const balanceRes = await getCreditBalance();
+
+    if (balanceRes.success && balanceRes.data) {
+      setCredits(balanceRes.data.balance);
     }
-    return res;
-  };
+  }
+
+  return res;
+};
 
   const logoutUser = async () => {
     const refreshToken = localStorage.getItem('refresh_token');

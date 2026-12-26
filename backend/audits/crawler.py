@@ -12,11 +12,11 @@ DISALLOWED_PATHS = ['/admin', '/login', '/cart', '/checkout']
 HEADERS = {"User-Agent": "AI-SEO-Audit-Bot/1.0"}
 ALLOWED_EXTENSIONS = ['.html', '.htm', '.php', '.asp', '.aspx', '.jsp', '/']
 MAX_REDIRECTS = 5
-REQUEST_TIMEOUT = 30
+REQUEST_TIMEOUT = 10
 CTA_PHRASES = ["learn more", "shop now", "get started", "buy now", "sign up", "read more",
                "discover", "explore", "contact us", "try", "download", "subscribe",
                "book now", "order now", "join", "call now"]
-MAX_BROKEN_LINK_CHECKS_PER_PAGE = 30  
+MAX_BROKEN_LINK_CHECKS_PER_PAGE = 5  
 HREFLANG_PATTERN = re.compile(r'^[a-z]{2}(-[A-Z]{2})?$|^x-default$')
 CSR_ROOT_INDICATORS = ['id="root"', 'id="app"', 'id="__next"', 'id="___gatsby"']
 DNS_BLOCK_INDICATORS = [
@@ -172,7 +172,7 @@ def detect_redirect_loop(response):
     return False
 
 
-def fetch_url(url, max_retries=2):
+def fetch_url(url, max_retries=1):
     start_time = time.perf_counter()
     session = requests.Session()
     session.max_redirects = MAX_REDIRECTS
@@ -350,7 +350,7 @@ def parse_html(html_txt,base_url,key_word):
             if checked_link_count < MAX_BROKEN_LINK_CHECKS_PER_PAGE:
                 checked_link_count += 1
                 try:
-                    resp = requests.head(full_link, timeout=2, verify=False, allow_redirects=False, headers=HEADERS)
+                    resp = requests.head(full_link, timeout=1, verify=False, allow_redirects=False, headers=HEADERS)
                     status_code = resp.status_code
                     if status_code>=400:
                         is_broken = True
@@ -543,10 +543,10 @@ def fetch_core_web_vitals(url):
 
     headers = {"User-Agent": "AthenuraSEOAuditor/1.0"}
 
-    max_retries = 3
+    max_retries = 0
     for attempt in range(max_retries + 1):
         try:
-            response = requests.get(endpoint, params=params, headers=headers, timeout=60)
+            response = requests.get(endpoint, params=params, headers=headers, timeout=12)
 
             # Handle 429 Rate Limit / Quota Exceeded with exponential backoff
             if response.status_code == 429:

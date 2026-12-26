@@ -143,160 +143,90 @@ TEMPLATES = [
 # DATABASE CONFIGURATION
 # ==================================
 
-try:
-    import dj_database_url
-except ImportError:
-    dj_database_url = None
+USE_SQLITE = os.getenv("USE_SQLITE", "False").lower() == "true"
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql://seo_user:seo_pass@localhost:5432/seo_db"
-)
-
-DB_NAME = os.getenv("DB_NAME", "seo_db")
-DB_USER = os.getenv("DB_USER", "seo_user")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "seo_pass")
-DB_HOST = os.getenv("DB_HOST", "localhost")
-DB_PORT = os.getenv("DB_PORT", "5432")
-
-if DATABASE_URL and dj_database_url:
-    DATABASES = {
-        "default": dj_database_url.config(
-            default=DATABASE_URL,
-            conn_max_age=600,
-            ssl_require=False,
-        )
-    }
-else:
+if USE_SQLITE:
     DATABASES = {
         "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": DB_NAME,
-            "USER": DB_USER,
-            "PASSWORD": DB_PASSWORD,
-            "HOST": DB_HOST,
-            "PORT": DB_PORT,
-            "CONN_MAX_AGE": 600,
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+else:
+    try:
+        import dj_database_url
+    except ImportError:
+        dj_database_url = None
 
+    DATABASE_URL = os.getenv("DATABASE_URL")
+
+    if DATABASE_URL and dj_database_url:
+        DATABASES = {
+            "default": dj_database_url.config(
+                default=DATABASE_URL,
+                conn_max_age=600,
+                ssl_require=False,
+            )
+        }
+    else:
+        DATABASES = {
+            "default": {
+                "ENGINE": "django.db.backends.postgresql",
+                "NAME": os.getenv("DB_NAME", "seo_db"),
+                "USER": os.getenv("DB_USER", "seo_user"),
+                "PASSWORD": os.getenv("DB_PASSWORD", "seo_pass"),
+                "HOST": os.getenv("DB_HOST", "localhost"),
+                "PORT": os.getenv("DB_PORT", "5432"),
+                "CONN_MAX_AGE": 600,
+            }
+        }
 AUTH_USER_MODEL = "accounts.User"
 
 # ==================================
-# REST FRAMEWORK + JWT
+# STATIC FILES CONFIGURATION
 # ==================================
 
-REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-    )
-}
-
-SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(hours=24),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
-}
-
-# ==================================
-# REDIS + CELERY
-# ==================================
-
-REDIS_URL = os.getenv(
-    "REDIS_URL",
-    "redis://127.0.0.1:6379/0"
-)
-
-CELERY_BROKER_URL = REDIS_URL
-CELERY_RESULT_BACKEND = "django-db"
-
-CELERY_ACCEPT_CONTENT = ["json"]
-CELERY_TASK_SERIALIZER = "json"
-CELERY_RESULT_SERIALIZER = "json"
-CELERY_TIMEZONE = "UTC"
-
-# ==================================
-# DJANGO CHANNELS
-# ==================================
-
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels_redis.core.RedisChannelLayer",
-        "CONFIG": {
-            "hosts": [REDIS_URL],
-        },
-    },
-}
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # ==================================
 # CORS CONFIGURATION
 # ==================================
 
 CORS_ALLOWED_ORIGINS = [
-    "https://ai-seo-platform-frontend-ivory.vercel.app",
-    "https://ai-seo-platform-frontend-7iasvgyg9-madhura24.vercel.app",
-]
-
-if FRONTEND_URL and FRONTEND_URL not in CORS_ALLOWED_ORIGINS:
-    CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
-
-CORS_EXPOSE_HEADERS = [
-    "Content-Disposition",
-]
-
-# ==================================
-# CSRF CONFIGURATION
-# ==================================
-
-CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    "https://ai-seo-platform-frontend-ivory.vercel.app",
-    "https://ai-seo-platform-frontend-7iasvgyg9-madhura24.vercel.app",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
 ]
 
-if FRONTEND_URL and FRONTEND_URL not in CSRF_TRUSTED_ORIGINS:
-    CSRF_TRUSTED_ORIGINS.append(FRONTEND_URL)
-
 # ==================================
-# STATIC FILES + WHITENOISE
+# JWT CONFIGURATION
 # ==================================
 
-STATIC_URL = "static/"
-STATICFILES_DIRS = []
-STATIC_ROOT = BASE_DIR / "staticfiles"
+from datetime import timedelta
 
-try:
-    import whitenoise
-    STATICFILES_STORAGE = (
-        "whitenoise.storage.CompressedManifestStaticFilesStorage"
+SIMPLE_JWT = {
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": SECRET_KEY,
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=60),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}
+
+# Local Celery + Redis Configuration
+
+CELERY_BROKER_URL = "redis://127.0.0.1:6379/2"
+
+CELERY_RESULT_BACKEND = "redis://127.0.0.1:6379/3"
+
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = "Asia/Kolkata"
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
     )
-except ImportError:
-    pass
-
-# ==================================
-# GENERAL SETTINGS
-# ==================================
-
-TIME_ZONE = "UTC"
-USE_TZ = True
-
-DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-# ==================================
-# RAZORPAY CONFIGURATION
-# ==================================
-
-RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "")
-RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "")
-
-# ==================================
-# GROQ AI ENGINE
-# ==================================
-
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL = os.getenv(
-    "GROQ_MODEL",
-    "openai/gpt-oss-20b"
-)
-
-RUN_LEGACY_AUDIT_AI = False
+}
